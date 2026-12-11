@@ -47,8 +47,8 @@ public final class CinematicMediaPlayer implements AutoCloseable {
     }
 
     private void decodeVideo() {
-        try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(videoPath.toFile());
-             Java2DFrameConverter converter = new Java2DFrameConverter()) {
+        Java2DFrameConverter converter = new Java2DFrameConverter();
+        try (FFmpegFrameGrabber grabber = new FFmpegFrameGrabber(videoPath.toFile())) {
             grabber.start();
             Frame frame;
             while (running && (frame = grabber.grabImage()) != null) {
