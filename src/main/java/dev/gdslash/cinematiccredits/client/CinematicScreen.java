@@ -4,9 +4,12 @@ import dev.gdslash.cinematiccredits.CinematicCredits;
 import dev.gdslash.cinematiccredits.CinematicCreditsConfig;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 
 import java.nio.file.Files;
+import java.nio.file.Path;
 
 public final class CinematicScreen extends Screen {
     private CinematicMediaPlayer player;
@@ -19,18 +22,17 @@ public final class CinematicScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        CinematicCreditsConfig.ensureMediaDirectory();
-        if (!Files.isRegularFile(CinematicCreditsConfig.VIDEO)
-                || !Files.isRegularFile(CinematicCreditsConfig.MUSIC)) {
-            mediaUnavailable = true;
-            return;
-        }
         try {
-            player = new CinematicMediaPlayer(CinematicCreditsConfig.VIDEO, CinematicCreditsConfig.MUSIC);
+            Path[] media = CinematicCreditsConfig.extractBundledMedia();
+            if (Files.size(media[0]) == 0 || Files.size(media[1]) == 0) {
+                mediaUnavailable = true;
+                return;
+            }
+            player = new CinematicMediaPlayer(media[0], media[1]);
             player.start();
         } catch (Exception exception) {
             mediaUnavailable = true;
-            CinematicCredits.LOGGER.error("Unable to start credits cinematic", exception);
+            CinematicCredits.LOGGER.error("Unable to load bundled credits media", exception);
         }
     }
 
@@ -48,9 +50,8 @@ public final class CinematicScreen extends Screen {
             player.close();
             player = null;
         }
-        // Return to the title screen after playback or when skipped.
         if (client != null) {
-            client.setScreen(null);
+            client.setScreen(new TitleScreen());
         }
     }
 
@@ -60,12 +61,12 @@ public final class CinematicScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == 256) { // Escape
+    public boolean keyPressed(KeyInput input) {
+        if (input.key() == 256) {
             close();
             return true;
         }
-        return true; // Keep the cinematic free of vanilla UI interactions.
+        return true;
     }
 
     @Override
@@ -75,7 +76,7 @@ public final class CinematicScreen extends Screen {
             player.render(context, width, height);
         } else if (mediaUnavailable) {
             context.drawCenteredTextWithShadow(textRenderer,
-                    Text.literal("Add cinematic.mp4 and soundtrack.wav to config/cinematic-credits"),
+                    Text.literal("Bundled media placeholders are empty. Replace media/cinematic.mp4 and media/soundtrack.wav in the mod source, then rebuild."),
                     width / 2, height / 2, 0xFFFFFFFF);
         }
     }
